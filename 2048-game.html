@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2048游戏</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #faf8ef;
+      color: #776e65;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 48px;
+      margin: 20px 0;
+      color: #776e65;
+    }
+
+    .score-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .score-box {
+      background-color: #bbada0;
+      padding: 10px 20px;
+      border-radius: 6px;
+      color: white;
+      min-width: 100px;
+    }
+
+    .score-title {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .score-value {
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .game-container {
+      position: relative;
+      width: 420px;
+      height: 420px;
+      background-color: #bbada0;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 0 auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-gap: 10px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-cell {
+      background-color: rgba(238, 228, 218, 0.35);
+      border-radius: 5px;
+    }
+
+    .tile {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: bold;
+      border-radius: 5px;
+      transition: all 0.15s ease-in-out;
+    }
+
+    .tile-2 { background-color: #eee4da; color: #776e65; }
+    .tile-4 { background-color: #ede0c8; color: #776e65; }
+    .tile-8 { background-color: #f2b179; color: #f9f6f2; }
+    .tile-16 { background-color: #f59563; color: #f9f6f2; }
+    .tile-32 { background-color: #f67c5f; color: #f9f6f2; }
+    .tile-64 { background-color: #f65e3b; color: #f9f6f2; }
+    .tile-128 { background-color: #edcf72; color: #f9f6f2; font-size: 30px; }
+    .tile-256 { background-color: #edcc61; color: #f9f6f2; font-size: 30px; }
+    .tile-512 { background-color: #edc850; color: #f9f6f2; font-size: 30px; }
+    .tile-1024 { background-color: #edc53f; color: #f9f6f2; font-size: 24px; }
+    .tile-2048 { background-color: #edc22e; color: #f9f6f2; font-size: 24px; }
+
+    .restart-button {
+      background-color: #8f7a66;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    .restart-button:hover {
+      background-color: #9f8a76;
+    }
+
+    .game-message {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.7);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      z-index: 100;
+    }
+
+    .game-message p {
+      font-size: 36px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .instructions {
+      margin-top: 20px;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>2048</h1>
+    
+    <div class="score-container">
+      <div class="score-box">
+        <div class="score-title">分数</div>
+        <div class="score-value" id="score">0</div>
+      </div>
+      
+      <div class="score-box">
+        <div class="score-title">最高分</div>
+        <div class="score-value" id="best-score">0</div>
+      </div>
+    </div>
+    
+    <div class="game-container">
+      <div class="grid">
+        <!-- 网格单元格 -->
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+        <div class="grid-cell"></div>
+      </div>
+      
+      <div class="game-message" id="game-message">
+        <p></p>
+        <button class="restart-button" onclick="game.restart()">再玩一次</button>
+      </div>
+    </div>
+    
+    <button class="restart-button" onclick="game.restart()">重新开始</button>
+    
+    <div class="instructions">
+      <p>使用方向键移动方块。相同数字的方块会合并成新的方块！</p>
+      <p>目标是合成2048方块！</p>
+    </div>
+  </div>
+
+  <script>
+    class Game2048 {
+      constructor() {
+        this.gridSize = 4;
+        this.gridContainer = document.querySelector('.grid');
+        this.scoreElement = document.getElementById('score');
+        this.bestScoreElement = document.getElementById('best-score');
+        this.gameMessageElement = document.getElementById('game-message');
+        this.score = 0;
+        this.bestScore = localStorage.getItem('bestScore') || 0;
+        this.bestScoreElement.textContent = this.bestScore;
+        this.grid = [];
+        this.init();
+        this.bindEvents();
+      }
+
+      init() {
+        this.grid = Array(this.gridSize).fill().map(() => Array(this.gridSize).fill(0));
+        this.score = 0;
+        this.scoreElement.textContent = this.score;
+        this.addRandomTile();
+        this.addRandomTile();
+        this.updateGrid();
+      }
+
+      addRandomTile() {
+        const emptyCells = [];
+        for (let i = 0; i < this.gridSize; i++) {
+          for (let j = 0; j < this.gridSize; j++) {
+            if (this.grid[i][j] === 0) {
+              emptyCells.push({row: i, col: j});
+            }
+          }
+        }
+
+        if (emptyCells.length > 0) {
+          const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+          // 90% 概率生成 2，10% 概率生成 4
+          this.grid[randomCell.row][randomCell.col] = Math.random() < 0.9 ? 2 : 4;
+        }
+      }
+
+      updateGrid() {
+        // 移除所有现有的方块
+        document.querySelectorAll('.tile').forEach(tile => tile.remove());
+        
+        for (let i = 0; i < this.gridSize; i++) {
+          for (let j = 0; j < this.gridSize; j++) {
+            const value = this.grid[i][j];
+            if (value !== 0) {
+              const tile = document.createElement('div');
+              tile.classList.add('tile', `tile-${value}`);
+              tile.textContent = value;
+              
+              // 计算位置
+              const size = 95; // 方块大小（含边距）
+              const pos = 10 + j * (size + 10); // 水平位置
+              const top = 10 + i * (size + 10); // 垂直位置
+              
+              tile.style.width = `${size}px`;
+              tile.style.height = `${size}px`;
+              tile.style.left = `${pos}px`;
+              tile.style.top = `${top}px`;
+              
+              this.gridContainer.appendChild(tile);
+            }
+          }
+        }
+      }
+
+      moveLeft() {
+        let moved = false;
+        let scoreIncrease = 0;
+
+        for (let i = 0; i < this.gridSize; i++) {
+          const row = this.grid[i].filter(val => val !== 0);
+          
+          // 合并相同的数字
+          for (let j = 0; j < row.length - 1; j++) {
+            if (row[j] === row[j + 1]) {
+              row[j] *= 2;
+              scoreIncrease += row[j];
+              row[j + 1] = 0;
+            }
+          }
+          
+          // 过滤掉零值
+          const newRow = row.filter(val => val !== 0);
+          
+          // 在末尾补零直到达到网格大小
+          while (newRow.length < this.gridSize) {
+            newRow.push(0);
+          }
+          
+          // 检查是否发生变化
+          for (let k = 0; k < this.gridSize; k++) {
+            if (this.grid[i][k] !== newRow[k]) {
+              moved = true;
+            }
+            this.grid[i][k] = newRow[k];
+          }
+        }
+
+        if (moved) {
+          this.score += scoreIncrease;
+          this.scoreElement.textContent = this.score;
+          if (this.score > this.bestScore) {
+            this.bestScore = this.score;
+            this.bestScoreElement.textContent = this.bestScore;
+            localStorage.setItem('bestScore', this.bestScore);
+          }
+          this.addRandomTile();
+          this.updateGrid();
+          if (this.isGameOver()) {
+            this.showMessage('游戏结束!');
+          } else if (this.hasWon()) {
+            this.showMessage('恭喜你赢了!');
+          }
+        }
+      }
+
+      moveRight() {
+        // 翻转每一行，执行左移，然后再翻转回来
+        for (let i = 0; i < this.gridSize; i++) {
+          this.grid[i].reverse();
+        }
+        this.moveLeft();
+        for (let i = 0; i < this.gridSize; i++) {
+          this.grid[i].reverse();
+        }
+      }
+
+      moveUp() {
+        // 转置矩阵，执行左移，再转置回来
+        this.transpose();
+        this.moveLeft();
+        this.transpose();
+      }
+
+      moveDown() {
+        // 转置矩阵，翻转每一行，执行左移，再翻转回来，最后转置回来
+        this.transpose();
+        this.moveRight();
+        this.transpose();
+      }
+
+      transpose() {
+        // 转置矩阵（行列互换）
+        for (let i = 0; i < this.gridSize; i++) {
+          for (let j = i; j < this.gridSize; j++) {
+            [this.grid[i][j], this.grid[j][i]] = [this.grid[j][i], this.grid[i][j]];
+          }
+        }
+      }
+
+      isGameOver() {
+        // 检查是否有空位
+        for (let i = 0; i < this.gridSize; i++) {
+          for (let j = 0; j < this.gridSize; j++) {
+            if (this.grid[i][j] === 0) {
+              return false;
+            }
+          }
+        }
+
+        // 检查是否可以合并（水平方向）
+        for (let i = 0; i < this.gridSize; i++) {
+          for (let j = 0; j < this.gridSize - 1; j++) {
+            if (this.grid[i][j] === this.grid[i][j + 1]) {
+              return false;
+            }
+          }
+        }
+
+        // 检查是否可以合并（垂直方向）
+        for (let j = 0; j < this.gridSize; j++) {
+          for (let i = 0; i < this.gridSize - 1; i++) {
+            if (this.grid[i][j] === this.grid[i + 1][j]) {
+              return false;
+            }
+          }
+        }
+
+        return true;
+      }
+
+      hasWon() {
+        for (let i = 0; i < this.gridSize; i++) {
+          for (let j = 0; j < this.gridSize; j++) {
+            if (this.grid[i][j] === 2048) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      showMessage(text) {
+        this.gameMessageElement.style.display = 'flex';
+        this.gameMessageElement.querySelector('p').textContent = text;
+      }
+
+      hideMessage() {
+        this.gameMessageElement.style.display = 'none';
+      }
+
+      restart() {
+        this.hideMessage();
+        this.init();
+      }
+
+      bindEvents() {
+        document.addEventListener('keydown', (event) => {
+          switch(event.key) {
+            case 'ArrowLeft':
+              event.preventDefault();
+              this.moveLeft();
+              break;
+            case 'ArrowRight':
+              event.preventDefault();
+              this.moveRight();
+              break;
+            case 'ArrowUp':
+              event.preventDefault();
+              this.moveUp();
+              break;
+            case 'ArrowDown':
+              event.preventDefault();
+              this.moveDown();
+              break;
+          }
+        });
+
+        // 触摸事件支持（用于移动设备）
+        let touchStartX, touchStartY;
+        
+        document.addEventListener('touchstart', (event) => {
+          touchStartX = event.touches[0].clientX;
+          touchStartY = event.touches[0].clientY;
+          event.preventDefault();
+        });
+
+        document.addEventListener('touchend', (event) => {
+          if (!touchStartX || !touchStartY) return;
+          
+          const touchEndX = event.changedTouches[0].clientX;
+          const touchEndY = event.changedTouches[0].clientY;
+          
+          const dx = touchEndX - touchStartX;
+          const dy = touchEndY - touchStartY;
+          
+          // 确定滑动的主要方向
+          if (Math.abs(dx) > Math.abs(dy)) {
+            // 水平滑动
+            if (dx > 30) {
+              this.moveRight(); // 右滑
+            } else if (dx < -30) {
+              this.moveLeft(); // 左滑
+            }
+          } else {
+            // 垂直滑动
+            if (dy > 30) {
+              this.moveDown(); // 下滑
+            } else if (dy < -30) {
+              this.moveUp(); // 上滑
+            }
+          }
+          
+          touchStartX = null;
+          touchStartY = null;
+          event.preventDefault();
+        });
+      }
+    }
+
+    // 初始化游戏
+    const game = new Game2048();
+  </script>
+</body>
+</html>
